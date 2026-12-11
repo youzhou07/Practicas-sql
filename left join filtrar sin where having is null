@@ -1,0 +1,33 @@
+-- Para cada cliente, muestra su nombre y el importe total gastado
+--  en pedidos no cancelados. 
+-- Incluye también a los clientes sin pedidos, con 0.
+
+SELECT c.nombre, c.apellido, SUM(lp.precio_unitario * lp.cantidad) AS importe_total_gastado
+FROM clientes c
+JOIN direcciones d ON d.clienteId = c.id -- por defcto es inner join solo filtra 
+-- los q cumplen los q tienen, hay clientes q todavia no tienen ninguna 
+-- direccion 
+left JOIN pedidos p ON p.direccion_id = d.id
+LEFT JOIN linea_pedidos lp ON lp.pedido_id = p.id
+GROUP BY d.clienteId, c.nombre, c.apellido
+HAVING p.estado_enum <> "cancelado" 
+-- primero having solo filtra los grupos ya filtrados, en el group 
+-- by no tiene p.estado_enum en el group by y tampoco esta dentro 
+-- de un agragado 
+-- hay q pasarlo al where como no hay pedidos <> cancelado esta mal
+-- tiene q ser is null y where rompe la regla del left 
+;
+
+-- Para cada cliente, muestra su nombre y el importe total gastado
+--  en pedidos no cancelados. 
+-- Incluye también a los clientes sin pedidos, con 0.
+
+SELECT c.nombre, c.apellido, COALESCE (SUM(lp.precio_unitario * lp.cantidad), 0) AS importe_total_gastado
+FROM clientes c
+left JOIN direcciones d ON d.clienteId = c.id
+left JOIN pedidos p ON p.direccion_id = d.id 
+AND ( p.estado_enum IS NULL OR  p.estado_enum <> "cancelado") 
+LEFT JOIN linea_pedidos lp ON lp.pedido_id = p.id
+
+GROUP BY d.clienteId, c.nombre, c.apellido
+;
